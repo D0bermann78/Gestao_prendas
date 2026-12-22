@@ -165,6 +165,10 @@ function describeLog(entry) {
       return `<strong>${actor}</strong> removeu <strong>${name}</strong> · ${when}`;
     default:
       return `<strong>${actor}</strong> atualizou <strong>${name}</strong> · ${when}`;
+    case "party":
+      return `<strong>${actor}</strong> marcou <strong>${name}</strong> como paga na festa · ${when}`;
+    case "unparty":
+      return `<strong>${actor}</strong> desmarcou paga na festa de <strong>${name}</strong> · ${when}`;  
   }
 }
 

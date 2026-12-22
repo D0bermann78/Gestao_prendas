@@ -1,136 +1,132 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestão de Prendas</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Prendas</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-
-    <section id="screen-login" class="screen">
-        <div class="card login-card">
-            <h1>Prendas de Aniversário</h1>
-            <p class="helper-text">Escolhe o teu nome e entra com a palavra-passe combinada.</p>
-            <form id="form-login">
-                <label for="login-user">Responsável</label>
-                <select id="login-user" required>
-                    <option value="">Escolhe o teu nome...</option>
-                    <option value="afonso@prenda.local">Afonso</option>
-                    <option value="maraia@prenda.local">Maraia</option>
-                    <option value="caramelo@prenda.local">Caramelo</option>
-                </select>
-
-                <label for="login-pass">Palavra-passe</label>
-                <input type="password" id="login-pass" required placeholder="Palavra-passe comum">
-
-                <button type="submit" class="btn-primary">Entrar</button>
-                <p id="login-error" class="error-msg" role="alert"></p>
-            </form>
-        </div>
-    </section>
-
-    <section id="screen-select" class="screen hidden">
-        <header class="topbar">
-            <span id="user-greeting">Olá</span>
-            <button id="btn-logout" type="button" class="btn-text">Sair</button>
-        </header>
-        <div class="container">
-            <h2>Escolhe a prenda</h2>
-            <div class="twins-grid">
-                <button type="button" class="card twin-card" data-twin="gemeo1">
-                    <h3>Sofia</h3>
-                    <p id="summary-gemeo1">0 pagos</p>
-                </button>
-                <button type="button" class="card twin-card" data-twin="gemeo2">
-                    <h3>Miguel</h3>
-                    <p id="summary-gemeo2">0 pagos</p>
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <section id="screen-dashboard" class="screen hidden">
-        <header class="topbar">
-            <button id="btn-back" type="button" class="btn-text">&larr; Voltar</button>
-            <h3 id="dashboard-title">Gémeo</h3>
-            <button id="btn-export" type="button" class="btn-secondary">CSV</button>
-        </header>
-
-        <div class="container">
-            <div class="stats-grid">
-                <div class="card stat-card">
-                    <span class="stat-label">Arrecadado</span>
-                    <strong id="stat-total-paid">0,00 €</strong>
-                </div>
-                <div class="card stat-card">
-                    <span class="stat-label">Em falta</span>
-                    <strong id="stat-total-missing">0,00 €</strong>
-                </div>
-            </div>
-
-            <div class="card holders-card">
-                <span class="stat-label">Na mão de cada responsável (apenas pagos)</span>
-                <div id="holders-list" class="holders-list"></div>
-            </div>
-
-            <p class="helper-text">
-                1. Adiciona primeiro os nomes e valores. 2. Quando alguém pagar, carrega em <strong>Marcar pago</strong> para escolher MBWay/Dinheiro e com quem ficou.
-            </p>
-
-            <div class="controls">
-                <input type="text" id="search-input" placeholder="Pesquisar nome...">
-                <div class="filters">
-                    <button type="button" class="filter-btn active" data-filter="all">Todos</button>
-                    <button type="button" class="filter-btn" data-filter="pending">Por pagar</button>
-                    <button type="button" class="filter-btn" data-filter="paid">Pagos</button>
-                </div>
-            </div>
-
-            <form id="form-add" class="card add-form">
-                <input type="text" id="add-name" placeholder="Nome do participante" required>
-                <div class="add-row">
-                    <input type="number" id="add-amount" step="0.01" min="0" placeholder="Valor (€)" required>
-                    <button type="submit" class="btn-primary">Adicionar</button>
-                </div>
-            </form>
-
-            <div id="participants-list" class="participants-list"></div>
-
-            <div class="card history-card">
-                <span class="stat-label">Últimas alterações</span>
-                <div id="history-list" class="history-list"></div>
-            </div>
-        </div>
-    </section>
-
-    <div id="pay-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
-        <div class="card modal-card">
-            <h3 id="pay-modal-title">Confirmar pagamento</h3>
-            <p id="pay-modal-subtitle" class="helper-text"></p>
-
-            <form id="form-pay">
-                <label for="pay-method">Método</label>
-                <select id="pay-method">
-                    <option value="mbway">MBWay</option>
-                    <option value="cash">Dinheiro</option>
-                </select>
-
-                <label for="pay-responsible">Com quem ficou</label>
-                <select id="pay-responsible">
-                    <option value="afonso">Afonso</option>
-                    <option value="maraia">Maraia</option>
-                    <option value="caramelo">Caramelo</option>
-                </select>
-
-                <div class="modal-actions">
-                    <button type="button" id="pay-cancel" class="btn-secondary">Cancelar</button>
-                    <button type="submit" class="btn-primary">Confirmar pago</button>
-                </div>
-            </form>
-        </div>
+  <section id="screen-login" class="screen">
+    <div class="card auth-card">
+      <h1>Gestão de Prendas</h1>
+      <form id="form-login">
+        <label>
+          Utilizador
+          <input id="login-user" type="text" required autocomplete="username" />
+        </label>
+        <label>
+          Palavra-passe
+          <input id="login-pass" type="password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn-primary">Entrar</button>
+        <p id="login-error" class="error-text" role="alert"></p>
+      </form>
     </div>
+  </section>
 
-    <script type="module" src="app.js"></script>
+  <section id="screen-select" class="screen hidden">
+    <header class="topbar">
+      <span id="user-greeting"></span>
+      <button id="btn-logout" type="button" class="btn-secondary">Sair</button>
+    </header>
+    <main class="container">
+      <div class="twin-grid">
+        <button type="button" class="card twin-card" data-twin="gemeo1">
+          <strong>Sofia</strong>
+          <span id="summary-gemeo1">0 pagos</span>
+        </button>
+        <button type="button" class="card twin-card" data-twin="gemeo2">
+          <strong>Miguel</strong>
+          <span id="summary-gemeo2">0 pagos</span>
+        </button>
+      </div>
+    </main>
+  </section>
+
+  <section id="screen-dashboard" class="screen hidden">
+    <header class="topbar">
+      <button id="btn-back" type="button" class="btn-secondary">Voltar</button>
+      <h1 id="dashboard-title"></h1>
+      <div class="topbar-actions">
+        <button id="btn-export" type="button" class="btn-secondary">Exportar CSV</button>
+        <button id="btn-logout" type="button" class="btn-text">Sair</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="stats-grid">
+        <div class="card">
+          <small>Total pago</small>
+          <strong id="stat-total-paid">0,00 €</strong>
+        </div>
+        <div class="card">
+          <small>Por receber</small>
+          <strong id="stat-total-missing">0,00 €</strong>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Responsáveis</h2>
+        <div id="holders-list" class="holders-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Adicionar participante</h2>
+        <form id="form-add" class="add-form">
+          <input id="add-name" type="text" placeholder="Nome" required />
+          <input id="add-amount" type="number" step="0.01" min="0" placeholder="Valor (€)" required />
+          <button type="submit" class="btn-primary">Adicionar</button>
+        </form>
+      </section>
+
+      <section class="toolbar">
+        <input id="search-input" type="search" placeholder="Pesquisar por nome..." />
+        <div class="filters">
+          <button type="button" class="filter-btn active" data-filter="all">Todos</button>
+          <button type="button" class="filter-btn" data-filter="pending">Por pagar</button>
+          <button type="button" class="filter-btn" data-filter="party">Na festa</button>
+          <button type="button" class="filter-btn" data-filter="paid">Pagos</button>
+        </div>
+      </section>
+
+      <section id="participants-list" class="participants-list"></section>
+
+      <section class="card">
+        <h2>Últimas alterações</h2>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </main>
+  </section>
+
+  <div id="pay-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="card modal-card">
+      <h2 id="pay-modal-title">Confirmar pagamento</h2>
+      <p id="pay-modal-subtitle" class="helper-text"></p>
+      <form id="form-pay">
+        <label>
+          Método
+          <select id="pay-method">
+            <option value="mbway">MBWay</option>
+            <option value="cash">Dinheiro</option>
+          </select>
+        </label>
+        <label>
+          Responsável
+          <select id="pay-responsible">
+            <option value="afonso">Afonso</option>
+            <option value="maraia">Maraia</option>
+            <option value="caramelo">Caramelo</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="pay-cancel" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
