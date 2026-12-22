@@ -55,7 +55,7 @@ const loginPass = document.getElementById("login-pass");
 const loginError = document.getElementById("login-error");
 
 const userGreeting = document.getElementById("user-greeting");
-const btnLogout = document.getElementById("btn-logout");
+const logoutButtons = document.querySelectorAll(".js-logout");
 const btnBack = document.getElementById("btn-back");
 const btnExport = document.getElementById("btn-export");
 const dashboardTitle = document.getElementById("dashboard-title");
@@ -161,14 +161,14 @@ function describeLog(entry) {
       return `<strong>${actor}</strong> alterou pagamento de <strong>${name}</strong> (${method}, com ${holder}) · ${when}`;
     case "unpaid":
       return `<strong>${actor}</strong> desmarcou pagamento de <strong>${name}</strong> · ${when}`;
+    case "party":
+      return `<strong>${actor}</strong> marcou <strong>${name}</strong> como paga na festa · ${when}`;
+    case "unparty":
+      return `<strong>${actor}</strong> desmarcou paga na festa de <strong>${name}</strong> · ${when}`;
     case "deleted":
       return `<strong>${actor}</strong> removeu <strong>${name}</strong> · ${when}`;
     default:
       return `<strong>${actor}</strong> atualizou <strong>${name}</strong> · ${when}`;
-    case "party":
-      return `<strong>${actor}</strong> marcou <strong>${name}</strong> como paga na festa · ${when}`;
-    case "unparty":
-      return `<strong>${actor}</strong> desmarcou paga na festa de <strong>${name}</strong> · ${when}`;  
   }
 }
 
@@ -321,9 +321,10 @@ function renderParticipants() {
 
   filtered.forEach((r) => {
     const isPaid = r.status === "paid";
+    const isParty = r.status === "party";
 
     const card = document.createElement("div");
-    card.className = `card participant-item ${isPaid ? "is-paid" : "is-pending"}`;
+    card.className = `card participant-item ${isPaid ? "is-paid" : isParty ? "is-party" : "is-pending"}`;
 
     const topRow = document.createElement("div");
     topRow.className = "participant-top";
@@ -332,8 +333,8 @@ function renderParticipants() {
     nameEl.textContent = r.name || "";
 
     const badge = document.createElement("span");
-    badge.className = `badge ${isPaid ? "badge-paid" : "badge-pending"}`;
-    badge.textContent = isPaid ? "Pago" : "Por pagar";
+    badge.className = `badge ${isPaid ? "badge-paid" : isParty ? "badge-party" : "badge-pending"}`;
+    badge.textContent = isPaid ? "Pago" : isParty ? "Paga na festa" : "Por pagar";
 
     const amountEl = document.createElement("span");
     amountEl.className = "participant-amount";
@@ -347,6 +348,8 @@ function renderParticipants() {
       const methodLabel = r.method === "cash" ? "Dinheiro" : "MBWay";
       const respLabel = RESPONSIBLES[r.responsible] || r.responsible || "Sem responsável";
       metaEl.textContent = `${methodLabel} · Com ${respLabel}`;
+    } else if (isParty) {
+      metaEl.textContent = "Vai pagar no dia da festa";
     } else {
       metaEl.textContent = "Ainda não recebido";
     }
@@ -361,6 +364,32 @@ function renderParticipants() {
       payBtn.textContent = "Marcar pago";
       payBtn.addEventListener("click", () => openPayModal(r, "pay"));
       controls.appendChild(payBtn);
+
+      if (!isParty) {
+        const partyBtn = document.createElement("button");
+        partyBtn.type = "button";
+        partyBtn.className = "btn-party";
+        partyBtn.textContent = "Paga na festa";
+        partyBtn.addEventListener("click", async () => {
+          const before = { ...r };
+          const nextData = { status: "party", method: null, responsible: null };
+          await updateDoc(doc(db, "twins", currentTwin, "contributions", r.id), nextData);
+          await writeLog(currentTwin, "party", r.name, before, { ...before, ...nextData });
+        });
+        controls.appendChild(partyBtn);
+      } else {
+        const unpartyBtn = document.createElement("button");
+        unpartyBtn.type = "button";
+        unpartyBtn.className = "btn-secondary";
+        unpartyBtn.textContent = "Desmarcar festa";
+        unpartyBtn.addEventListener("click", async () => {
+          const before = { ...r };
+          const nextData = { status: "pending", method: null, responsible: null };
+          await updateDoc(doc(db, "twins", currentTwin, "contributions", r.id), nextData);
+          await writeLog(currentTwin, "unparty", r.name, before, { ...before, ...nextData });
+        });
+        controls.appendChild(unpartyBtn);
+      }
     } else {
       const editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -457,13 +486,15 @@ btnBack?.addEventListener("click", () => {
   showScreen("select");
 });
 
-btnLogout?.addEventListener("click", async () => {
-  closePayModal();
-  clearDashboardSubscriptions();
-  unsubSummaries.forEach((fn) => fn());
-  unsubSummaries = [];
-  currentTwin = null;
-  await signOut(auth);
+logoutButtons.forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    closePayModal();
+    clearDashboardSubscriptions();
+    unsubSummaries.forEach((fn) => fn());
+    unsubSummaries = [];
+    currentTwin = null;
+    await signOut(auth);
+  });
 });
 
 searchInput?.addEventListener("input", () => {
@@ -508,7 +539,7 @@ btnExport?.addEventListener("click", () => {
     header.join(";"),
     ...rows.map((r) => {
       const amountPt = (Number(r.amount) || 0).toFixed(2).replace(".", ",");
-      const statusPt = r.status === "paid" ? "Pago" : "Por pagar";
+      const statusPt = r.status === "paid" ? "Pago" : r.status === "party" ? "Paga na festa" : "Por pagar";
       const methodPt = r.method === "cash" ? "Dinheiro" : r.method === "mbway" ? "MBWay" : "";
       const respPt = r.responsible ? (RESPONSIBLES[r.responsible] || r.responsible) : "";
 

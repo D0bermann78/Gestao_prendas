@@ -8,19 +8,23 @@
 </head>
 <body>
   <section id="screen-login" class="screen">
-    <div class="card auth-card">
+    <div class="card login-card">
       <h1>Gestão de Prendas</h1>
+      <p class="helper-text">Escolhe o teu utilizador para entrar.</p>
       <form id="form-login">
-        <label>
-          Utilizador
-          <input id="login-user" type="text" required autocomplete="username" />
-        </label>
-        <label>
-          Palavra-passe
-          <input id="login-pass" type="password" required autocomplete="current-password" />
-        </label>
+        <label for="login-user">Utilizador</label>
+        <select id="login-user" required>
+          <option value="" selected disabled>Selecionar...</option>
+          <option value="afonso">Afonso</option>
+          <option value="maraia">Maraia</option>
+          <option value="caramelo">Caramelo</option>
+        </select>
+
+        <label for="login-pass">Palavra-passe</label>
+        <input id="login-pass" type="password" required autocomplete="current-password" />
+
         <button type="submit" class="btn-primary">Entrar</button>
-        <p id="login-error" class="error-text" role="alert"></p>
+        <p id="login-error" class="error-msg" role="alert"></p>
       </form>
     </div>
   </section>
@@ -28,17 +32,17 @@
   <section id="screen-select" class="screen hidden">
     <header class="topbar">
       <span id="user-greeting"></span>
-      <button id="btn-logout" type="button" class="btn-secondary">Sair</button>
+      <button type="button" class="btn-secondary js-logout">Sair</button>
     </header>
     <main class="container">
       <div class="twins-grid">
         <button type="button" class="card twin-card" data-twin="gemeo1">
-          <strong>Sofia</strong>
-          <span id="summary-gemeo1">0 pagos</span>
+          <h3>Sofia</h3>
+          <p id="summary-gemeo1">0 pagos</p>
         </button>
         <button type="button" class="card twin-card" data-twin="gemeo2">
-          <strong>Miguel</strong>
-          <span id="summary-gemeo2">0 pagos</span>
+          <h3>Miguel</h3>
+          <p id="summary-gemeo2">0 pagos</p>
         </button>
       </div>
     </main>
@@ -47,40 +51,42 @@
   <section id="screen-dashboard" class="screen hidden">
     <header class="topbar">
       <button id="btn-back" type="button" class="btn-secondary">Voltar</button>
-      <h1 id="dashboard-title"></h1>
+      <h3 id="dashboard-title"></h3>
       <div class="topbar-actions">
         <button id="btn-export" type="button" class="btn-secondary">Exportar CSV</button>
-        <button id="btn-logout" type="button" class="btn-text">Sair</button>
+        <button type="button" class="btn-text js-logout">Sair</button>
       </div>
     </header>
 
     <main class="container">
       <section class="stats-grid">
-        <div class="card">
-          <small>Total pago</small>
+        <div class="card stat-card">
+          <span class="stat-label">Total pago</span>
           <strong id="stat-total-paid">0,00 €</strong>
         </div>
-        <div class="card">
-          <small>Por receber</small>
+        <div class="card stat-card">
+          <span class="stat-label">Por receber</span>
           <strong id="stat-total-missing">0,00 €</strong>
         </div>
       </section>
 
       <section class="card">
-        <h2>Responsáveis</h2>
+        <h3>Responsáveis</h3>
         <div id="holders-list" class="holders-list"></div>
       </section>
 
       <section class="card">
-        <h2>Adicionar participante</h2>
+        <h3>Adicionar participante</h3>
         <form id="form-add" class="add-form">
-          <input id="add-name" type="text" placeholder="Nome" required />
-          <input id="add-amount" type="number" step="0.01" min="0" placeholder="Valor (€)" required />
+          <div class="add-row">
+            <input id="add-name" type="text" placeholder="Nome" required />
+            <input id="add-amount" type="number" step="0.01" min="0" placeholder="Valor (€)" required />
+          </div>
           <button type="submit" class="btn-primary">Adicionar</button>
         </form>
       </section>
 
-      <section class="toolbar">
+      <section class="card controls">
         <input id="search-input" type="search" placeholder="Pesquisar por nome..." />
         <div class="filters">
           <button type="button" class="filter-btn active" data-filter="all">Todos</button>
@@ -93,7 +99,7 @@
       <section id="participants-list" class="participants-list"></section>
 
       <section class="card">
-        <h2>Últimas alterações</h2>
+        <h3>Últimas alterações</h3>
         <div id="history-list" class="history-list"></div>
       </section>
     </main>
@@ -101,24 +107,22 @@
 
   <div id="pay-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="card modal-card">
-      <h2 id="pay-modal-title">Confirmar pagamento</h2>
+      <h3 id="pay-modal-title">Confirmar pagamento</h3>
       <p id="pay-modal-subtitle" class="helper-text"></p>
       <form id="form-pay">
-        <label>
-          Método
-          <select id="pay-method">
-            <option value="mbway">MBWay</option>
-            <option value="cash">Dinheiro</option>
-          </select>
-        </label>
-        <label>
-          Responsável
-          <select id="pay-responsible">
-            <option value="afonso">Afonso</option>
-            <option value="maraia">Maraia</option>
-            <option value="caramelo">Caramelo</option>
-          </select>
-        </label>
+        <label for="pay-method">Método</label>
+        <select id="pay-method">
+          <option value="mbway">MBWay</option>
+          <option value="cash">Dinheiro</option>
+        </select>
+
+        <label for="pay-responsible">Responsável</label>
+        <select id="pay-responsible">
+          <option value="afonso">Afonso</option>
+          <option value="maraia">Maraia</option>
+          <option value="caramelo">Caramelo</option>
+        </select>
+
         <div class="modal-actions">
           <button type="button" id="pay-cancel" class="btn-secondary">Cancelar</button>
           <button type="submit" class="btn-primary">Guardar</button>
