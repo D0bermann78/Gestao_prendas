@@ -243,8 +243,9 @@ function openPayModal(row, mode) {
     payMethod.value = row.method === "cash" ? "cash" : "mbway";
   }
   if (payResponsible) {
-    const defaultHolder = row.responsible || (RESPONSIBLES[currentUserId] ? currentUserId : "afonso");
-    payResponsible.value = defaultHolder;
+    const validKeys = Object.keys(RESPONSIBLES);
+    const candidate = String(row.responsible || currentUserId || "").trim().toLowerCase();
+    payResponsible.value = validKeys.includes(candidate) ? candidate : "afonso";
   }
   if (payCashGiven) {
     payCashGiven.value =

@@ -108,6 +108,7 @@ form {
     flex-direction: column;
     gap: 10px;
     margin-top: 12px;
+    width: 100%;
 }
 
 label {
@@ -127,6 +128,7 @@ button {
 input,
 select {
     width: 100%;
+    max-width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -383,9 +385,15 @@ button {
     padding: 16px;
 }
 
+.modal.hidden {
+    display: none !important;
+}
+
 .modal-card {
     width: 100%;
-    max-width: 380px;
+    max-width: 400px;
+    max-height: 90dvh;
+    overflow-y: auto;
 }
 
 .modal-card h3 {
@@ -394,10 +402,17 @@ button {
 
 .modal-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: 6px;
+    width: 100%;
 }
+
+.modal-actions > button {
+    width: 100%;
+    min-width: 0;
+}
+
 .cash-change-box {
     display: flex;
     flex-direction: column;
@@ -406,6 +421,10 @@ button {
     border-radius: 10px;
     background: var(--surface-alt);
     border: 1px solid var(--border);
+}
+
+.cash-change-box.hidden {
+    display: none !important;
 }
 
 .cash-change-box.has-change {

@@ -118,15 +118,16 @@
 
         <label for="pay-responsible">Responsável</label>
         <select id="pay-responsible">
-          <div id="cash-change-box" class="cash-change-box hidden">
-            <label for="pay-cash-given">Valor entregue em dinheiro (€)</label>
-            <input id="pay-cash-given" type="number" step="0.01" min="0" placeholder="Ex.: 20" />
-            <p id="pay-change-info" class="helper-text">Sem troco pendente.</p>
-          </div>
           <option value="afonso">Afonso</option>
           <option value="maraia">Maraia</option>
           <option value="caramelo">Caramelo</option>
         </select>
+
+        <div id="cash-change-box" class="cash-change-box hidden">
+          <label for="pay-cash-given">Valor entregue em dinheiro (€)</label>
+          <input id="pay-cash-given" type="number" step="0.01" min="0" placeholder="Ex.: 20" />
+          <p id="pay-change-info" class="helper-text">Opcional: preenche se entregou nota/valor maior.</p>
+        </div>
 
         <div class="modal-actions">
           <button type="button" id="pay-cancel" class="btn-secondary">Cancelar</button>
