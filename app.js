@@ -85,6 +85,9 @@ const payModalSubtitle = document.getElementById("pay-modal-subtitle");
 const formPay = document.getElementById("form-pay");
 const payMethod = document.getElementById("pay-method");
 const payResponsible = document.getElementById("pay-responsible");
+const cashChangeBox = document.getElementById("cash-change-box");
+const payCashGiven = document.getElementById("pay-cash-given");
+const payChangeInfo = document.getElementById("pay-change-info");
 const payCancel = document.getElementById("pay-cancel");
 
 let currentUserId = null;
@@ -111,6 +114,43 @@ function formatEur(value) {
   }).format(Number(value) || 0);
 }
 
+function roundCents(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+function computeChange(amount, cashGivenRaw) {
+  if (cashGivenRaw === "" || cashGivenRaw === null || cashGivenRaw === undefined) {
+    return { cashGiven: null, changeDue: 0 };
+  }
+  const cashGiven = Number(cashGivenRaw);
+  if (Number.isNaN(cashGiven) || cashGiven <= 0) {
+    return { cashGiven: null, changeDue: 0 };
+  }
+  const changeDue = roundCents(Math.max(0, cashGiven - (Number(amount) || 0)));
+  return { cashGiven: roundCents(cashGiven), changeDue };
+}
+
+function updateCashChangeUi(amount) {
+  const isCash = payMethod?.value === "cash";
+  cashChangeBox?.classList.toggle("hidden", !isCash);
+  if (!isCash || !payChangeInfo) return;
+
+  const { cashGiven, changeDue } = computeChange(amount, payCashGiven?.value);
+  if (cashGiven === null) {
+    payChangeInfo.textContent = "Opcional: preenche se entregou nota/valor maior.";
+    cashChangeBox?.classList.remove("has-change");
+    return;
+  }
+
+  if (changeDue > 0) {
+    payChangeInfo.textContent = `Troco a devolver: ${formatEur(changeDue)}`;
+    cashChangeBox?.classList.add("has-change");
+  } else {
+    payChangeInfo.textContent = "Valor certo (sem troco).";
+    cashChangeBox?.classList.remove("has-change");
+  }
+}
+
 function formatLogTime(ts) {
   if (!ts || typeof ts.toDate !== "function") return "agora mesmo";
   return new Intl.DateTimeFormat("pt-PT", {
@@ -128,7 +168,9 @@ function snapshotRow(r) {
     amount: Number(r.amount) || 0,
     status: r.status ?? "pending",
     method: r.method ?? null,
-    responsible: r.responsible ?? null
+    responsible: r.responsible ?? null,
+    cashGiven: r.cashGiven ?? null,
+    changeDue: Number(r.changeDue) || 0
   };
 }
 
@@ -151,14 +193,18 @@ function describeLog(entry) {
   const after = entry.after || {};
   const holder = after.responsible ? (RESPONSIBLES[after.responsible] || after.responsible) : "";
   const method = after.method === "cash" ? "Dinheiro" : "MBWay";
+  const changeNote =
+    after.method === "cash" && Number(after.changeDue) > 0
+      ? ` · troco ${formatEur(after.changeDue)}`
+      : "";
 
   switch (entry.action) {
     case "created":
       return `<strong>${actor}</strong> adicionou <strong>${name}</strong> (${formatEur(after.amount)}) · ${when}`;
     case "paid":
-      return `<strong>${actor}</strong> marcou <strong>${name}</strong> como pago (${method}, com ${holder}) · ${when}`;
+      return `<strong>${actor}</strong> marcou <strong>${name}</strong> como pago (${method}, com ${holder}${changeNote}) · ${when}`;
     case "edited":
-      return `<strong>${actor}</strong> alterou pagamento de <strong>${name}</strong> (${method}, com ${holder}) · ${when}`;
+      return `<strong>${actor}</strong> alterou pagamento de <strong>${name}</strong> (${method}, com ${holder}${changeNote}) · ${when}`;
     case "unpaid":
       return `<strong>${actor}</strong> desmarcou pagamento de <strong>${name}</strong> · ${when}`;
     case "party":
@@ -200,7 +246,14 @@ function openPayModal(row, mode) {
     const defaultHolder = row.responsible || (RESPONSIBLES[currentUserId] ? currentUserId : "afonso");
     payResponsible.value = defaultHolder;
   }
+  if (payCashGiven) {
+    payCashGiven.value =
+      row.method === "cash" && row.cashGiven !== null && row.cashGiven !== undefined
+        ? String(row.cashGiven)
+        : "";
+  }
 
+  updateCashChangeUi(row.amount);
   payModal.classList.remove("hidden");
 }
 
@@ -283,10 +336,14 @@ function renderStats() {
 function renderHolders() {
   if (!holdersList) return;
   const totals = { afonso: 0, maraia: 0, caramelo: 0 };
+  const changes = { afonso: 0, maraia: 0, caramelo: 0 };
 
   rows.forEach((r) => {
     if (r.status !== "paid" || !r.responsible) return;
     totals[r.responsible] = (totals[r.responsible] || 0) + (Number(r.amount) || 0);
+    if (r.method === "cash" && Number(r.changeDue) > 0) {
+      changes[r.responsible] = (changes[r.responsible] || 0) + Number(r.changeDue);
+    }
   });
 
   holdersList.innerHTML = "";
@@ -294,7 +351,8 @@ function renderHolders() {
     const item = document.createElement("div");
     item.className = "holder-item";
     const label = RESPONSIBLES[id] || id;
-    item.textContent = `${label}: ${formatEur(amount)}`;
+    const changeSuffix = changes[id] > 0 ? ` · troco ${formatEur(changes[id])}` : "";
+    item.textContent = `${label}: ${formatEur(amount)}${changeSuffix}`;
     holdersList.appendChild(item);
   });
 }
@@ -322,6 +380,7 @@ function renderParticipants() {
   filtered.forEach((r) => {
     const isPaid = r.status === "paid";
     const isParty = r.status === "party";
+    const changeDue = isPaid && r.method === "cash" ? Number(r.changeDue) || 0 : 0;
 
     const card = document.createElement("div");
     card.className = `card participant-item ${isPaid ? "is-paid" : isParty ? "is-party" : "is-pending"}`;
@@ -347,7 +406,11 @@ function renderParticipants() {
     if (isPaid) {
       const methodLabel = r.method === "cash" ? "Dinheiro" : "MBWay";
       const respLabel = RESPONSIBLES[r.responsible] || r.responsible || "Sem responsável";
-      metaEl.textContent = `${methodLabel} · Com ${respLabel}`;
+      const changeText =
+        changeDue > 0
+          ? ` · Deu ${formatEur(r.cashGiven)} (troco ${formatEur(changeDue)})`
+          : "";
+      metaEl.textContent = `${methodLabel} · Com ${respLabel}${changeText}`;
     } else if (isParty) {
       metaEl.textContent = "Vai pagar no dia da festa";
     } else {
@@ -372,7 +435,13 @@ function renderParticipants() {
         partyBtn.textContent = "Paga na festa";
         partyBtn.addEventListener("click", async () => {
           const before = { ...r };
-          const nextData = { status: "party", method: null, responsible: null };
+          const nextData = {
+            status: "party",
+            method: null,
+            responsible: null,
+            cashGiven: null,
+            changeDue: 0
+          };
           await updateDoc(doc(db, "twins", currentTwin, "contributions", r.id), nextData);
           await writeLog(currentTwin, "party", r.name, before, { ...before, ...nextData });
         });
@@ -384,7 +453,13 @@ function renderParticipants() {
         unpartyBtn.textContent = "Desmarcar festa";
         unpartyBtn.addEventListener("click", async () => {
           const before = { ...r };
-          const nextData = { status: "pending", method: null, responsible: null };
+          const nextData = {
+            status: "pending",
+            method: null,
+            responsible: null,
+            cashGiven: null,
+            changeDue: 0
+          };
           await updateDoc(doc(db, "twins", currentTwin, "contributions", r.id), nextData);
           await writeLog(currentTwin, "unparty", r.name, before, { ...before, ...nextData });
         });
@@ -403,7 +478,13 @@ function renderParticipants() {
       unpayBtn.textContent = "Desmarcar pago";
       unpayBtn.addEventListener("click", async () => {
         const before = { ...r };
-        const nextData = { status: "pending", method: null, responsible: null };
+        const nextData = {
+          status: "pending",
+          method: null,
+          responsible: null,
+          cashGiven: null,
+          changeDue: 0
+        };
         await updateDoc(doc(db, "twins", currentTwin, "contributions", r.id), nextData);
         await writeLog(currentTwin, "unpaid", r.name, before, { ...before, ...nextData });
       });
@@ -429,6 +510,16 @@ function renderParticipants() {
   });
 }
 
+payMethod?.addEventListener("change", () => {
+  const existing = rows.find((item) => item.id === editingRowId);
+  updateCashChangeUi(existing?.amount || 0);
+});
+
+payCashGiven?.addEventListener("input", () => {
+  const existing = rows.find((item) => item.id === editingRowId);
+  updateCashChangeUi(existing?.amount || 0);
+});
+
 formPay?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentTwin || !editingRowId) return;
@@ -436,11 +527,19 @@ formPay?.addEventListener("submit", async (e) => {
   const existing = rows.find((item) => item.id === editingRowId);
   if (!existing) return;
 
+  const method = payMethod?.value === "cash" ? "cash" : "mbway";
+  const cashInfo =
+    method === "cash"
+      ? computeChange(existing.amount, payCashGiven?.value)
+      : { cashGiven: null, changeDue: 0 };
+
   const action = existing.status === "paid" ? "edited" : "paid";
   const nextData = {
     status: "paid",
-    method: payMethod?.value === "cash" ? "cash" : "mbway",
-    responsible: payResponsible?.value || "afonso"
+    method,
+    responsible: payResponsible?.value || "afonso",
+    cashGiven: cashInfo.cashGiven,
+    changeDue: cashInfo.changeDue
   };
 
   await updateDoc(doc(db, "twins", currentTwin, "contributions", editingRowId), nextData);
@@ -524,6 +623,8 @@ formAdd?.addEventListener("submit", async (e) => {
     status: "pending",
     method: null,
     responsible: null,
+    cashGiven: null,
+    changeDue: 0,
     createdAt: serverTimestamp()
   };
 
@@ -534,7 +635,7 @@ formAdd?.addEventListener("submit", async (e) => {
 });
 
 btnExport?.addEventListener("click", () => {
-  const header = ["Nome", "Valor", "Estado", "Metodo", "Responsavel"];
+  const header = ["Nome", "Valor", "Estado", "Metodo", "Responsavel", "ValorEntregue", "Troco"];
   const lines = [
     header.join(";"),
     ...rows.map((r) => {
@@ -542,8 +643,16 @@ btnExport?.addEventListener("click", () => {
       const statusPt = r.status === "paid" ? "Pago" : r.status === "party" ? "Paga na festa" : "Por pagar";
       const methodPt = r.method === "cash" ? "Dinheiro" : r.method === "mbway" ? "MBWay" : "";
       const respPt = r.responsible ? (RESPONSIBLES[r.responsible] || r.responsible) : "";
+      const givenPt =
+        r.method === "cash" && r.cashGiven !== null && r.cashGiven !== undefined
+          ? Number(r.cashGiven).toFixed(2).replace(".", ",")
+          : "";
+      const changePt =
+        r.method === "cash" && Number(r.changeDue) > 0
+          ? Number(r.changeDue).toFixed(2).replace(".", ",")
+          : "";
 
-      return [r.name, amountPt, statusPt, methodPt, respPt]
+      return [r.name, amountPt, statusPt, methodPt, respPt, givenPt, changePt]
         .map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`)
         .join(";");
     })

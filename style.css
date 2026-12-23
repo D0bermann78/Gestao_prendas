@@ -398,3 +398,22 @@ button {
     gap: 8px;
     margin-top: 6px;
 }
+.cash-change-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+}
+
+.cash-change-box.has-change {
+    background: #fef3c7;
+    border-color: #f59e0b;
+}
+
+.cash-change-box.has-change .helper-text {
+    color: #92400e;
+    font-weight: 600;
+}
